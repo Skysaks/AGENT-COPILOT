@@ -1,6 +1,6 @@
 # Architecture
 
-Agent Copilot est une application monopage en JavaScript sans dépendance, livrée en un seul fichier HTML (`dist/agent-copilot.html`, ≈ 320 Ko polices comprises). Ce document décrit la chaîne de build, le stockage, la construction du contexte envoyé au modèle et l'évaluation du comportement du copilote.
+Agent Copilot est une application monopage en JavaScript sans dépendance, livrée en un seul fichier HTML (`dist/agent-copilot.html`, ≈ 341 Ko polices comprises). Ce document décrit la chaîne de build, le stockage, la construction du contexte envoyé au modèle et l'évaluation du comportement du copilote.
 
 ## De `src/` à `dist/`
 
@@ -27,9 +27,10 @@ src/js/*.js ──────┘     • <script src> d'un même data-bundle �
 | `06-rendu.js` | onglets, bandeau de mode, rendu différé (`schedule`) |
 | `07-contexte.js` | contexte envoyé au modèle : profil, sources, fiches résumées, règles du mode |
 | `08-vue-… à 12-vue-…` | une fonction de vue par onglet |
-| `13-actions-ia.js` | copilote en flux continu, brief du jour, capture, questions d'examen, banc d'essai |
-| `14-exemples.js` | données d'exemple fictives, marquées et supprimables |
-| `15-actions.js` | table des actions `data-act`, import et export JSON, démarrage |
+| `13-regles-locales.js` | moteur sans IA : `lireNote`, `articlesDe`, `questionLocale`, `chercherSources`, `trameLocale`, `briefLocal`, `REFERENCES` |
+| `14-actions-ia.js` | copilote, brief du jour, capture, questions d'examen, banc d'essai : par le modèle s'il est là, sinon par le moteur local |
+| `15-exemples.js` | données d'exemple et règlement fictifs, marqués et supprimables |
+| `16-actions.js` | table des actions `data-act`, import et export JSON, démarrage |
 
 ## Stockage
 
@@ -71,6 +72,7 @@ Modifier les consignes sans repasser ces cas est la première source de régress
 | Fichier | Vérifie |
 |---|---|
 | `tests/build.test.mjs` | `dist/` à jour, document complet (langue, encodage, viewport, titre, description), aucune ressource externe, aucun fichier orphelin dans `src/`, aucune donnée personnelle |
+| `tests/regles.test.mjs` | moteur local : noms, dates, mineurs, santé écartée, et 200 questions d'examen dont la bonne réponse et la citation existent mot pour mot dans la source |
 | `tests/e2e/app.spec.mjs` | ouverture hors ligne sans erreur ni requête, absence de débordement horizontal, parcours des dix onglets, chargement des exemples puis réseau, prospects et tâches ; en 1440 × 900 et en 390 × 844 tactile |
 
 Les parcours sont décrits dans `build.config.json` (`e2e.flows`), ce qui garde le fichier de test générique.

@@ -25,7 +25,7 @@ function vExam(){
     ${aiNote()}
     ${src.length?`<div class="fgrid"><label class="f"><span>Source</span><select id="q-src" data-bind="quizSrc">${src.map(s=>`<option value="${s.id}"${sel(s.id,S.ui.quizSrc)}>${esc(s.title)}</option>`).join("")}</select></label>
       <label class="f"><span>Thème (facultatif)</span><input type="text" id="q-theme" data-bind="quizTheme" value="${esc(S.ui.quizTheme)}" placeholder="conflits d'intérêts, mineurs, rémunération…"></label></div>
-      ${!Q||(!Q.q&&!Q.loading)?`<div class="row"><button class="btn primary" data-act="quiz-new" ${S.ai!=="on"?"disabled":""}>Nouvelle question</button></div>`:""}
+      ${!Q||(!Q.q&&!Q.loading)?`<div class="row"><button class="btn primary" data-act="quiz-new" ${!pret()?"disabled":""}>Nouvelle question</button></div>`:""}
       ${qhtml}`
     :`<div class="empty"><h3>Ajoute d'abord une source</h3><p style="margin:0">Colle le texte officiel du règlement, dans sa version en vigueur, depuis le site de la FIFA ou de ta fédération. On s'entraîne à retrouver l'article, pas à réciter.</p><div class="row"><button class="btn primary" data-act="tab" data-tab="sources">Ajouter une source</button></div></div>`}
   </section>

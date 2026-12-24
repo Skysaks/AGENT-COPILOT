@@ -22,12 +22,12 @@ function vSources(){
 
 function vTests(){
   const ev=vals("evals");
-  return `<section class="panel"><div class="panel-h"><h2>Banc d'essai</h2><span class="eyebrow">le prompt tient-il ?</span></div>
-    <p class="muted small" style="margin:0">Trois cas pièges envoyés au copilote en mode Libre, avec ton contexte actuel. Coche ce qu'il a fait correctement. Si un cas échoue, corrige la section du prompt concernée avant d'élargir l'usage.</p>${aiNote()}</section>
+  return `<section class="panel"><div class="panel-h"><h2>Banc d'essai</h2><span class="eyebrow">${S.ai==="regles"?"réponses attendues":"le prompt tient-il ?"}</span></div>
+    <p class="muted small" style="margin:0">${S.ai==="regles"?"Trois cas pièges du métier. Réponds d'abord de tête, puis affiche la réponse de référence et coche ce que tu avais vu.":"Trois cas pièges envoyés au copilote en mode Libre, avec ton contexte actuel. Coche ce qu'il a fait correctement. Si un cas échoue, corrige la section du prompt concernée avant d'élargir l'usage."}</p>${aiNote()}</section>
   ${EVALS.map(c=>{const last=ev.filter(x=>x.caseId===c.id).sort((a,b)=>b.ts-a.ts)[0];const run=S.ui.evalRun[c.id]||{};const chk=S.ui.evalChecks[c.id]||{};
     return `<section class="panel"><div class="panel-h"><h3 style="font-size:19px;text-transform:uppercase;letter-spacing:.05em">${esc(c.title)}</h3>${last?`<span class="pill ${last.score===c.checks.length?"ok":"late"}">dernier : ${last.score}/${c.checks.length} · ${fmtDate(localISO(new Date(last.ts)))}</span>`:`<span class="pill">jamais lancé</span>`}</div>
       <div class="quote">${esc(c.prompt)}</div>
-      <div class="row"><button class="btn primary sm" data-act="eval-run" data-id="${c.id}" ${run.busy||S.ai!=="on"?"disabled":""}>${run.busy?"En cours…":run.text?"Relancer":"Lancer"}</button>${run.busy?`<button class="btn sm" data-act="stop">Arrêter</button>`:""}</div>
+      <div class="row"><button class="btn primary sm" data-act="eval-run" data-id="${c.id}" ${run.busy||!pret()?"disabled":""}>${run.busy?"En cours…":S.ai==="regles"?"Voir la réponse de référence":run.text?"Relancer":"Lancer"}</button>${run.busy?`<button class="btn sm" data-act="stop">Arrêter</button>`:""}</div>
       ${run.text||run.busy?`<div class="msg-a"><div class="md" id="ev-${c.id}">${run.text?md(run.text):'<p class="thinking">Réflexion…</p>'}</div></div>`:""}
       <div style="display:grid;gap:6px"><span class="eyebrow">Comportement attendu</span>${c.checks.map((k,i)=>`<label class="check"><input type="checkbox" id="ev-${c.id}-${i}" data-bind="evalChecks.${c.id}.${i}" ${chk[i]?"checked":""}> ${esc(k)}</label>`).join("")}</div>
       ${run.text&&!run.busy?`<div class="row"><button class="btn sm" data-act="eval-save" data-id="${c.id}">Enregistrer le résultat</button></div>`:""}
@@ -52,10 +52,10 @@ function vSettings(){
     <pre class="prompt" aria-label="Aperçu du contexte">${esc(contextBlockFrom(p))}</pre>
   </section>
   <section class="panel"><div class="panel-h"><h2>Prompt v2.1</h2><button class="btn sm" data-act="copy-prompt">Copier le prompt complet</button></div>
-    <p class="muted small" style="margin:0">Le même texte sert dans un Projet claude.ai si tu veux l'utiliser hors de cette page.</p>
+    <p class="muted small" style="margin:0">Le même texte sert dans un autre assistant si tu veux l'utiliser hors de cette page.</p>
     <details><summary class="small">Afficher</summary><pre class="prompt" style="margin-top:8px">${esc(SYSTEM_PROMPT)}</pre></details>
   </section>
-  <section class="panel"><div class="panel-h"><h2>Données</h2><span class="eyebrow">${S.mode==="db"?"stockage claude.ai · privé":S.mode==="local"?"ce navigateur":"non enregistré"}</span></div>
+  <section class="panel"><div class="panel-h"><h2>Données</h2><span class="eyebrow">${S.mode==="db"?"stockage privé":S.mode==="local"?"ce navigateur":"non enregistré"}</span></div>
     <div class="row"><button class="btn" data-act="export">Exporter (JSON)</button><label class="btn" for="imp-file">Importer un export</label><input type="file" id="imp-file" accept=".json,application/json" data-change="import" hidden>
       ${nEx?`<button class="btn" data-act="examples-clear">Retirer les exemples (${nEx})</button>`:`<button class="btn" data-act="examples-load">Charger des exemples</button>`}</div>
     ${ip?`<div class="quote">Import prêt : ${COLS.map(c=>`${Object.keys(ip.data?.[c]||{}).length} ${c}`).join(" · ")}. Les fiches de même identifiant seront remplacées.<div class="row" style="margin-top:6px"><button class="btn primary sm" data-act="import-apply">Importer</button><button class="btn sm" data-act="import-cancel">Annuler</button></div></div>`:""}

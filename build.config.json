@@ -62,6 +62,88 @@
                 "click": "[role=tab][data-tab=tasks]"
               }
             ]
+          },
+          {
+            "name": "capture par règles, puis fiches",
+            "steps": [
+              {
+                "click": "[role=tab][data-tab=capture]"
+              },
+              {
+                "fill": [
+                  "#cap-in",
+                  "Appel avec Karim Benali, directeur sportif de l'AS Garonne. Il cherche un latéral gauche pour janvier, budget non communiqué. Vu Sacha Morel, milieu de 17 ans au Racing Exemple. Rappeler Karim Benali vendredi."
+                ]
+              },
+              {
+                "click": "[data-act=capture-run]",
+                "text": [
+                  "#main",
+                  "Sacha Morel"
+                ]
+              },
+              {
+                "click": "[data-act=capture-apply]"
+              },
+              {
+                "click": "[role=tab][data-tab=today]",
+                "text": [
+                  "#main",
+                  "Mineur"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "examen, trame et banc d'essai sans IA",
+            "steps": [
+              {
+                "click": "[data-act=examples-load]"
+              },
+              {
+                "click": "[role=tab][data-tab=exam]"
+              },
+              {
+                "click": "[data-act=quiz-new]",
+                "see": ".qopt"
+              },
+              {
+                "click": ".qopt",
+                "text": [
+                  "#main",
+                  "CITATION TROUVÉE"
+                ]
+              },
+              {
+                "click": "[role=tab][data-tab=copilot]"
+              },
+              {
+                "click": "[data-mode=juridique]"
+              },
+              {
+                "fill": [
+                  "#cp-in",
+                  "Un agent peut-il représenter le joueur et le club acheteur ?"
+                ]
+              },
+              {
+                "click": "[data-act=send]",
+                "text": [
+                  "#msgs",
+                  "Article 4"
+                ]
+              },
+              {
+                "click": "[role=tab][data-tab=tests]"
+              },
+              {
+                "click": "[data-act=eval-run]",
+                "text": [
+                  "#ev-rumour",
+                  "écrite à la main"
+                ]
+              }
+            ]
           }
         ]
       },

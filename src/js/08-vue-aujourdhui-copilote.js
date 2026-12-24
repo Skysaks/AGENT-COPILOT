@@ -22,19 +22,19 @@ function vToday(){
     <div class="stats"><span><b>${contacts.length}</b> contacts</span><span><b>${prospects.filter(p=>p.stage!=="DROPPED").length}</b> prospects</span><span><b>${tasks.filter(x=>!x.done).length}</b> tâches ouvertes</span><span>examen : ${qs.total?`<b>${qs.pct} %</b> sur ${qs.last} dernières · ${qs.avgSec} s/question`:"aucune question faite"}</span></div>
   </section>
   ${emptyAll?`<section class="empty"><h3>Commence ici</h3><ol>
-    <li>Colle le texte officiel du règlement en vigueur dans <strong>Sources</strong>, puis entraîne-toi dans <strong>Examen</strong>.</li>
+    <li><strong>Le plus rapide :</strong> charge les exemples et essaie chaque onglet, puis retire-les.</li><li>Colle le texte officiel du règlement en vigueur dans <strong>Sources</strong>, puis entraîne-toi dans <strong>Examen</strong>.</li>
     <li>Après chaque échange, dicte ou tape une note dans <strong>Capture</strong> : contacts, tâches et faits sont extraits pour toi.</li>
     <li>Pose tes questions métier au <strong>Copilote</strong>, et vérifie son comportement dans le <strong>Banc d'essai</strong>.</li></ol>
-    <div class="row"><button class="btn" data-act="examples-load">Charger des exemples</button><button class="btn primary" data-act="tab" data-tab="sources">Ajouter une source</button></div></section>`:""}
+    <div class="row"><button class="btn primary" data-act="examples-load">Charger des exemples</button><button class="btn" data-act="tab" data-tab="sources">Ajouter une source</button></div></section>`:""}
   <div class="grid2">
     <section class="panel">
       <div class="panel-h"><h2>À traiter</h2><span class="eyebrow">${due.length} élément${due.length>1?"s":""}</span></div>
       ${due.length?`<div class="list">${due.map(d=>`<div class="item click" ${d.act}><span class="eyebrow">${d.kind}</span><div class="t">${esc(d.title)}</div>${dueLabel(d.date)}</div>`).join("")}</div>`:`<p class="muted small" style="margin:0">Rien d'échu aujourd'hui.</p>`}
     </section>
     <section class="panel">
-      <div class="panel-h"><h2>Brief du jour</h2>${S.ai==="on"?`<button class="btn sm" data-act="brief" ${S.ui.brief.busy?"disabled":""}>${S.ui.brief.busy?"En cours…":brief?"Regénérer":"Générer"}</button>`:""}</div>
+      <div class="panel-h"><h2>Brief du jour</h2>${pret()?`<button class="btn sm" data-act="brief" ${S.ui.brief.busy?"disabled":""}>${S.ui.brief.busy?"En cours…":brief?"Regénérer":"Générer"}</button>`:""}</div>
       ${aiNote()}
-      ${S.ui.brief.busy&&!S.ui.brief.text?`<p class="thinking">Réflexion…</p>`:brief?`<div class="md" id="brief-out">${md(brief)}</div>`:S.ai==="on"?`<p class="muted small" style="margin:0">Trois lignes et une action, tirées uniquement de tes tâches, contacts et prospects.</p>`:""}
+      ${S.ui.brief.busy&&!S.ui.brief.text?`<p class="thinking">Réflexion…</p>`:brief?`<div class="md" id="brief-out">${md(brief)}</div>`:pret()?`<p class="muted small" style="margin:0">Trois lignes et une action, tirées uniquement de tes tâches, contacts et prospects.</p>`:""}
     </section>
   </div>
   <div class="grid2">
@@ -76,7 +76,7 @@ function vCopilot(){
       </div>
       <div class="composer">
         <textarea id="cp-in" data-bind="draft.copilot" rows="3" placeholder="Décris la situation, colle un message, pose ta question…">${esc(S.ui.draft.copilot)}</textarea>
-        <div class="row"><button class="btn primary" data-act="send" ${S.ui.busy||S.ai!=="on"?"disabled":""}>Envoyer</button>${S.ui.busy?`<button class="btn" data-act="stop">Arrêter</button>`:""}<span class="spacer"></span><span class="eyebrow">Ctrl / ⌘ + Entrée</span>
+        <div class="row"><button class="btn primary" data-act="send" ${S.ui.busy||!pret()?"disabled":""}>Envoyer</button>${S.ui.busy?`<button class="btn" data-act="stop">Arrêter</button>`:""}<span class="spacer"></span><span class="eyebrow">Ctrl / ⌘ + Entrée</span>
         ${th?(S.ui.confirm===`thread:${th.id}`?`<button class="btn danger solid sm" data-act="del" data-col="threads" data-id="${th.id}">Confirmer la suppression</button>`:`<button class="btn ghost sm" data-act="askdel" data-key="thread:${th.id}">Supprimer le fil</button>`):""}</div>
       </div>
     </div>

@@ -12,7 +12,7 @@ function renderChrome(){
   const counts={network:vals("contacts").length,prospects:vals("prospects").filter(p=>p.stage!=="DROPPED").length,tasks:vals("tasks").filter(t=>!t.done).length};
   $("#tabs").innerHTML=TABS.map(([k,l])=>`<button class="tab" role="tab" aria-selected="${S.ui.tab===k}" data-act="tab" data-tab="${k}">${l}${counts[k]?`<span class="n">${counts[k]}</span>`:""}</button>`).join("");
   let b="";
-  if(S.mode==="local")b="Enregistrement dans ce navigateur uniquement. La version hébergée ajoute un stockage privé synchronisé et l'assistant IA.";
+  if(S.mode==="local")b="Tout s'enregistre dans ce navigateur. Capture, examen et trames fonctionnent par règles, sans IA.";
   if(S.mode==="memory")b="Rien n'est enregistré dans cette vue : les données disparaîtront à la fermeture.";
   $("#banner").innerHTML=b?`<div class="banner"><p>${b}</p></div>`:"";
 }
@@ -25,14 +25,15 @@ function renderMain(){
 function toast(msg){const t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>{t.hidden=true},4200)}
 function aiNote(){
   if(S.ai==="on")return"";
-  if(S.ai==="pending")return`<p class="muted small">Connexion à Claude…</p>`;
+  if(S.ai==="regles")return`<p class="small muted">Lecture par règles, sans IA : relis avant de t'y fier.</p>`;
+  if(S.ai==="pending")return`<p class="muted small">Connexion à l'assistant…</p>`;
   return`<p class="small muted">Les fonctions IA s'activent dans la version hébergée, une fois l'accès au modèle autorisé. Le reste de l'outil fonctionne sans.</p>`;
 }
 function aiError(e){
   const c=e&&e.code;
-  if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(c)){S.ai="off";return"Claude n'est pas accessible depuis cette page pour cette visite."}
-  return({cancelled:"",rate_limited:"Trop de requêtes ou limite d'usage atteinte. Réessaie plus tard.",session_expired:"Session expirée : reconnecte-toi à claude.ai.",
-    prompt_too_large:"Contexte trop long : réduis les sources incluses ou ouvre un nouveau fil.",refused:"Claude a refusé cette demande. Reformule-la.",
+  if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(c)){S.ai="off";return"L'assistant n'est pas accessible depuis cette page pour cette visite."}
+  return({cancelled:"",rate_limited:"Trop de requêtes ou limite d'usage atteinte. Réessaie plus tard.",session_expired:"Session expirée : reconnecte-toi.",
+    prompt_too_large:"Contexte trop long : réduis les sources incluses ou ouvre un nouveau fil.",refused:"L'assistant a refusé cette demande. Reformule-la.",
     empty_completion:"Réponse vide. Simplifie la demande.",invalid_json:"La réponse n'était pas exploitable. Relance."})[c]??"Interruption du service. Relance manuellement.";
 }
 

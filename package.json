@@ -1,6 +1,6 @@
 {
   "name": "agent-copilot",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Agent Copilot — le copilote de l'agent de joueurs : examen FIFA, réseau, prospects, décisions sourcées.",
   "license": "UNLICENSED",
@@ -19,6 +19,7 @@
     "captures": "node scripts/captures.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0"
+    "@playwright/test": "1.63.0",
+    "axe-core": "4.11.0"
   }
 }

@@ -11,6 +11,7 @@ function loadExamples(){
   ];
   const T=[{title:"Coller le règlement FIFA sur les agents (version en vigueur) dans Sources",due:t,done:false,example:true},{title:"Faire 10 questions d'examen chronométrées",due:addDays(t,1),done:false,example:true}];
   C.forEach(x=>Store.put("contacts",x));P.forEach(x=>Store.put("prospects",x));T.forEach(x=>Store.put("tasks",x));
+  Store.put("sources",{title:"Règlement de la Ligue d'Exemple (fictif)",issuer:"Exemple",versionDate:t,url:"",text:SOURCE_EXEMPLE,include:true,example:true});
   toast("Exemples chargés. Retire-les depuis Réglages.");
 }
 async function clearExamples(){for(const c of COLS)for(const x of vals(c).filter(x=>x.example))await Store.del(c,x.id);toast("Exemples retirés.")}

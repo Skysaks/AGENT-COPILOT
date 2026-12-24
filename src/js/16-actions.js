@@ -71,7 +71,7 @@ const CH={
 async function copy(text){try{await navigator.clipboard.writeText(text);toast("Copié.")}catch(e){toast("Copie impossible ici : sélectionne le texte à la main.")}}
 async function exportData(){
   const payload=JSON.stringify({app:"agent-copilot",version:1,exportedAt:new Date().toISOString(),profile:S.profile,data:S.data},null,2);
-  if(!S.downloads){toast("Export indisponible dans cette vue.");return}
+  if(!S.downloads){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([payload],{type:"application/json"}));a.download=`agent-copilot-${localISO()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("Export enregistré.");return}
   try{await S.downloads.save({filename:`agent-copilot-${localISO()}.json`,data:payload});toast("Export enregistré.")}
   catch(e){if(e&&e.code!=="declined")toast("Export impossible dans cette vue.")}
 }

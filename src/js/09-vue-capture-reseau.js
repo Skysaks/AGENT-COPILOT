@@ -20,7 +20,7 @@ function vCapture(){
     <p class="muted small" style="margin:0">Après un appel ou un rendez-vous, écris ou dicte (micro du clavier) ce qui s'est passé. Le copilote propose contacts, échanges, faits avec leur statut et tâches datées. Rien n'est enregistré sans ta validation.</p>
     ${aiNote()}
     <textarea id="cap-in" data-bind="draft.capture" rows="6" placeholder="Ex. : Appel avec le responsable recrutement de [club] : il dit chercher un 6 gaucher U21 pour janvier, budget non communiqué. Rappeler mardi. Il connaît bien l'entraîneur des U19 de [autre club].">${esc(S.ui.draft.capture)}</textarea>
-    <div class="row"><button class="btn primary" data-act="capture-run" ${c.busy||S.ai!=="on"?"disabled":""}>${c.busy?"Structuration…":"Structurer"}</button><span class="eyebrow">Ctrl / ⌘ + Entrée</span></div>
+    <div class="row"><button class="btn primary" data-act="capture-run" ${c.busy||!pret()?"disabled":""}>${c.busy?"Structuration…":"Structurer"}</button><span class="eyebrow">Ctrl / ⌘ + Entrée</span></div>
   </section>${review}`;
 }
 
@@ -42,7 +42,7 @@ function contactEditor(o,isNew){
   </div>
   <div><div class="eyebrow" style="margin-bottom:4px">Journal des échanges</div>
     ${j.length?`<div class="list">${j.map(e=>`<div class="item"><span class="pill">${fmtDate(e.date)}</span><div class="t" style="font-weight:400">${esc(e.summary)}</div><button class="btn ghost sm" data-act="rm-journal" data-i="${e.i}" aria-label="Retirer">✕</button></div>`).join("")}</div>`:`<p class="muted small" style="margin:0">Aucun échange noté.</p>`}
-    <div class="row" style="margin-top:8px"><input type="date" id="j-date" data-bind="journal.date" value="${esc(S.ui.journal.date||localISO())}" style="width:auto"><input type="text" id="j-sum" data-bind="journal.summary" value="${esc(S.ui.journal.summary)}" placeholder="Ce qui a été dit, promis, appris" style="flex:1 1 220px"><button class="btn sm" data-act="add-journal">Ajouter</button></div>
+    <div class="row" style="margin-top:8px"><input type="date" id="j-date" aria-label="Date de l'échange" data-bind="journal.date" value="${esc(S.ui.journal.date||localISO())}" style="width:auto"><input type="text" id="j-sum" aria-label="Résumé de l'échange" data-bind="journal.summary" value="${esc(S.ui.journal.summary)}" placeholder="Ce qui a été dit, promis, appris" style="flex:1 1 220px"><button class="btn sm" data-act="add-journal">Ajouter</button></div>
   </div>
   <div class="row"><button class="btn primary" data-act="save-edit">Enregistrer</button><button class="btn" data-act="cancel-edit">Fermer</button>
     ${!isNew?`<button class="btn" data-act="copilot-from" data-col="contacts" data-id="${o.id}" data-mode="reseau">Préparer un échange</button>`:""}
@@ -57,7 +57,7 @@ function vNetwork(){
   const list=vals("contacts").filter(c=>(!rf||c.role===rf)&&(!q||[c.name,c.org,c.role,c.notes].join(" ").toLowerCase().includes(q))).sort((a,b)=>(a.nextDate||"9999").localeCompare(b.nextDate||"9999")||a.name.localeCompare(b.name));
   return `${e?contactEditor(e.obj,e.isNew):""}
   <section class="panel"><div class="panel-h"><h2>Réseau</h2><button class="btn primary sm" data-act="new" data-col="contacts">Nouveau contact</button></div>
-    <div class="row"><input type="search" id="n-search" data-bind="search" data-live="1" value="${esc(S.ui.search)}" placeholder="Rechercher" style="flex:1 1 200px"><select id="n-role" data-bind="roleFilter" data-change="rerender" style="width:auto"><option value="">Tous les rôles</option>${ROLES.map(r=>`<option${sel(r,rf)}>${r}</option>`).join("")}</select></div>
+    <div class="row"><input type="search" id="n-search" aria-label="Rechercher un contact" data-bind="search" data-live="1" value="${esc(S.ui.search)}" placeholder="Rechercher" style="flex:1 1 200px"><select id="n-role" aria-label="Filtrer par rôle" data-bind="roleFilter" data-change="rerender" style="width:auto"><option value="">Tous les rôles</option>${ROLES.map(r=>`<option${sel(r,rf)}>${r}</option>`).join("")}</select></div>
     ${list.length?`<div class="list">${list.map(c=>`<div class="item click two" data-act="edit" data-col="contacts" data-id="${c.id}"><div style="min-width:0"><div class="t">${esc(c.name)} ${c.example?`<span class="pill now">exemple</span>`:""}</div><div class="m">${esc([c.role,c.org].filter(Boolean).join(" · "))}${c.nextAction?` — ${esc(c.nextAction)}`:""}</div></div><div class="row" style="justify-content:flex-end">${c.nextDate?dueLabel(c.nextDate):""}${agoLabel(c.lastInteraction)}</div></div>`).join("")}</div>`
       :`<div class="empty"><h3>Aucun contact${q||rf?" pour ce filtre":""}</h3><p style="margin:0">Ajoute les personnes qui comptent : recruteurs, entraîneurs, agents licenciés, dirigeants. Pour chacune, note pourquoi elle compte et ce que tu peux lui apporter.</p></div>`}
   </section>`;

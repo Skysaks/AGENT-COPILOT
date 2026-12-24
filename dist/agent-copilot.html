@@ -22,7 +22,7 @@
 :root{
   --paper:#f2f5f0; --surface:#ffffff; --sunk:#e8ede6; --ink:#16201a; --muted:#59665d; --line:#d4dcd3;
   --pitch:#1b5a41; --pitch-ink:#ffffff; --pitch-soft:#e0eee5;
-  --yellow:#a67900; --yellow-soft:#fbf0cf; --red:#b3362a; --red-soft:#f7e0dc;
+  --yellow:#7a5900; --yellow-soft:#fbf0cf; --red:#b3362a; --red-soft:#f7e0dc;
   --blue:#2d5d95; --blue-soft:#e1eaf5; --violet:#654c99; --violet-soft:#ebe5f5;
   --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -403,7 +403,7 @@ const Store = {
     if(window.claude&&typeof window.claude.use==="function"){
       try{[db,user,sample,downloads]=await Promise.all(["db","user","sample","downloads"].map(n=>window.claude.use(n).catch(()=>null)))}catch(e){}
     }
-    S.sample=sample; S.ai=sample?"on":"off"; S.downloads=downloads;
+    S.sample=sample; S.ai=sample?"on":"regles"; S.downloads=downloads;
     let id=null; if(user){try{id=await user.id()}catch(e){}}
     if(db&&id){this.db=db;this.base=db.doc("data/users/"+id+"/profile");S.mode="db";this.subscribe()}
     else this.loadLocal();
@@ -460,7 +460,7 @@ function renderChrome(){
   const counts={network:vals("contacts").length,prospects:vals("prospects").filter(p=>p.stage!=="DROPPED").length,tasks:vals("tasks").filter(t=>!t.done).length};
   $("#tabs").innerHTML=TABS.map(([k,l])=>`<button class="tab" role="tab" aria-selected="${S.ui.tab===k}" data-act="tab" data-tab="${k}">${l}${counts[k]?`<span class="n">${counts[k]}</span>`:""}</button>`).join("");
   let b="";
-  if(S.mode==="local")b="Enregistrement dans ce navigateur uniquement. La version hébergée ajoute un stockage privé synchronisé et l'assistant IA.";
+  if(S.mode==="local")b="Tout s'enregistre dans ce navigateur. Capture, examen et trames fonctionnent par règles, sans IA.";
   if(S.mode==="memory")b="Rien n'est enregistré dans cette vue : les données disparaîtront à la fermeture.";
   $("#banner").innerHTML=b?`<div class="banner"><p>${b}</p></div>`:"";
 }
@@ -473,14 +473,15 @@ function renderMain(){
 function toast(msg){const t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>{t.hidden=true},4200)}
 function aiNote(){
   if(S.ai==="on")return"";
-  if(S.ai==="pending")return`<p class="muted small">Connexion à Claude…</p>`;
+  if(S.ai==="regles")return`<p class="small muted">Lecture par règles, sans IA : relis avant de t'y fier.</p>`;
+  if(S.ai==="pending")return`<p class="muted small">Connexion à l'assistant…</p>`;
   return`<p class="small muted">Les fonctions IA s'activent dans la version hébergée, une fois l'accès au modèle autorisé. Le reste de l'outil fonctionne sans.</p>`;
 }
 function aiError(e){
   const c=e&&e.code;
-  if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(c)){S.ai="off";return"Claude n'est pas accessible depuis cette page pour cette visite."}
-  return({cancelled:"",rate_limited:"Trop de requêtes ou limite d'usage atteinte. Réessaie plus tard.",session_expired:"Session expirée : reconnecte-toi à claude.ai.",
-    prompt_too_large:"Contexte trop long : réduis les sources incluses ou ouvre un nouveau fil.",refused:"Claude a refusé cette demande. Reformule-la.",
+  if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(c)){S.ai="off";return"L'assistant n'est pas accessible depuis cette page pour cette visite."}
+  return({cancelled:"",rate_limited:"Trop de requêtes ou limite d'usage atteinte. Réessaie plus tard.",session_expired:"Session expirée : reconnecte-toi.",
+    prompt_too_large:"Contexte trop long : réduis les sources incluses ou ouvre un nouveau fil.",refused:"L'assistant a refusé cette demande. Reformule-la.",
     empty_completion:"Réponse vide. Simplifie la demande.",invalid_json:"La réponse n'était pas exploitable. Relance."})[c]??"Interruption du service. Relance manuellement.";
 }
 
@@ -550,19 +551,19 @@ function vToday(){
     <div class="stats"><span><b>${contacts.length}</b> contacts</span><span><b>${prospects.filter(p=>p.stage!=="DROPPED").length}</b> prospects</span><span><b>${tasks.filter(x=>!x.done).length}</b> tâches ouvertes</span><span>examen : ${qs.total?`<b>${qs.pct} %</b> sur ${qs.last} dernières · ${qs.avgSec} s/question`:"aucune question faite"}</span></div>
   </section>
   ${emptyAll?`<section class="empty"><h3>Commence ici</h3><ol>
-    <li>Colle le texte officiel du règlement en vigueur dans <strong>Sources</strong>, puis entraîne-toi dans <strong>Examen</strong>.</li>
+    <li><strong>Le plus rapide :</strong> charge les exemples et essaie chaque onglet, puis retire-les.</li><li>Colle le texte officiel du règlement en vigueur dans <strong>Sources</strong>, puis entraîne-toi dans <strong>Examen</strong>.</li>
     <li>Après chaque échange, dicte ou tape une note dans <strong>Capture</strong> : contacts, tâches et faits sont extraits pour toi.</li>
     <li>Pose tes questions métier au <strong>Copilote</strong>, et vérifie son comportement dans le <strong>Banc d'essai</strong>.</li></ol>
-    <div class="row"><button class="btn" data-act="examples-load">Charger des exemples</button><button class="btn primary" data-act="tab" data-tab="sources">Ajouter une source</button></div></section>`:""}
+    <div class="row"><button class="btn primary" data-act="examples-load">Charger des exemples</button><button class="btn" data-act="tab" data-tab="sources">Ajouter une source</button></div></section>`:""}
   <div class="grid2">
     <section class="panel">
       <div class="panel-h"><h2>À traiter</h2><span class="eyebrow">${due.length} élément${due.length>1?"s":""}</span></div>
       ${due.length?`<div class="list">${due.map(d=>`<div class="item click" ${d.act}><span class="eyebrow">${d.kind}</span><div class="t">${esc(d.title)}</div>${dueLabel(d.date)}</div>`).join("")}</div>`:`<p class="muted small" style="margin:0">Rien d'échu aujourd'hui.</p>`}
     </section>
     <section class="panel">
-      <div class="panel-h"><h2>Brief du jour</h2>${S.ai==="on"?`<button class="btn sm" data-act="brief" ${S.ui.brief.busy?"disabled":""}>${S.ui.brief.busy?"En cours…":brief?"Regénérer":"Générer"}</button>`:""}</div>
+      <div class="panel-h"><h2>Brief du jour</h2>${pret()?`<button class="btn sm" data-act="brief" ${S.ui.brief.busy?"disabled":""}>${S.ui.brief.busy?"En cours…":brief?"Regénérer":"Générer"}</button>`:""}</div>
       ${aiNote()}
-      ${S.ui.brief.busy&&!S.ui.brief.text?`<p class="thinking">Réflexion…</p>`:brief?`<div class="md" id="brief-out">${md(brief)}</div>`:S.ai==="on"?`<p class="muted small" style="margin:0">Trois lignes et une action, tirées uniquement de tes tâches, contacts et prospects.</p>`:""}
+      ${S.ui.brief.busy&&!S.ui.brief.text?`<p class="thinking">Réflexion…</p>`:brief?`<div class="md" id="brief-out">${md(brief)}</div>`:pret()?`<p class="muted small" style="margin:0">Trois lignes et une action, tirées uniquement de tes tâches, contacts et prospects.</p>`:""}
     </section>
   </div>
   <div class="grid2">
@@ -604,7 +605,7 @@ function vCopilot(){
       </div>
       <div class="composer">
         <textarea id="cp-in" data-bind="draft.copilot" rows="3" placeholder="Décris la situation, colle un message, pose ta question…">${esc(S.ui.draft.copilot)}</textarea>
-        <div class="row"><button class="btn primary" data-act="send" ${S.ui.busy||S.ai!=="on"?"disabled":""}>Envoyer</button>${S.ui.busy?`<button class="btn" data-act="stop">Arrêter</button>`:""}<span class="spacer"></span><span class="eyebrow">Ctrl / ⌘ + Entrée</span>
+        <div class="row"><button class="btn primary" data-act="send" ${S.ui.busy||!pret()?"disabled":""}>Envoyer</button>${S.ui.busy?`<button class="btn" data-act="stop">Arrêter</button>`:""}<span class="spacer"></span><span class="eyebrow">Ctrl / ⌘ + Entrée</span>
         ${th?(S.ui.confirm===`thread:${th.id}`?`<button class="btn danger solid sm" data-act="del" data-col="threads" data-id="${th.id}">Confirmer la suppression</button>`:`<button class="btn ghost sm" data-act="askdel" data-key="thread:${th.id}">Supprimer le fil</button>`):""}</div>
       </div>
     </div>
@@ -633,7 +634,7 @@ function vCapture(){
     <p class="muted small" style="margin:0">Après un appel ou un rendez-vous, écris ou dicte (micro du clavier) ce qui s'est passé. Le copilote propose contacts, échanges, faits avec leur statut et tâches datées. Rien n'est enregistré sans ta validation.</p>
     ${aiNote()}
     <textarea id="cap-in" data-bind="draft.capture" rows="6" placeholder="Ex. : Appel avec le responsable recrutement de [club] : il dit chercher un 6 gaucher U21 pour janvier, budget non communiqué. Rappeler mardi. Il connaît bien l'entraîneur des U19 de [autre club].">${esc(S.ui.draft.capture)}</textarea>
-    <div class="row"><button class="btn primary" data-act="capture-run" ${c.busy||S.ai!=="on"?"disabled":""}>${c.busy?"Structuration…":"Structurer"}</button><span class="eyebrow">Ctrl / ⌘ + Entrée</span></div>
+    <div class="row"><button class="btn primary" data-act="capture-run" ${c.busy||!pret()?"disabled":""}>${c.busy?"Structuration…":"Structurer"}</button><span class="eyebrow">Ctrl / ⌘ + Entrée</span></div>
   </section>${review}`;
 }
 
@@ -655,7 +656,7 @@ function contactEditor(o,isNew){
   </div>
   <div><div class="eyebrow" style="margin-bottom:4px">Journal des échanges</div>
     ${j.length?`<div class="list">${j.map(e=>`<div class="item"><span class="pill">${fmtDate(e.date)}</span><div class="t" style="font-weight:400">${esc(e.summary)}</div><button class="btn ghost sm" data-act="rm-journal" data-i="${e.i}" aria-label="Retirer">✕</button></div>`).join("")}</div>`:`<p class="muted small" style="margin:0">Aucun échange noté.</p>`}
-    <div class="row" style="margin-top:8px"><input type="date" id="j-date" data-bind="journal.date" value="${esc(S.ui.journal.date||localISO())}" style="width:auto"><input type="text" id="j-sum" data-bind="journal.summary" value="${esc(S.ui.journal.summary)}" placeholder="Ce qui a été dit, promis, appris" style="flex:1 1 220px"><button class="btn sm" data-act="add-journal">Ajouter</button></div>
+    <div class="row" style="margin-top:8px"><input type="date" id="j-date" aria-label="Date de l'échange" data-bind="journal.date" value="${esc(S.ui.journal.date||localISO())}" style="width:auto"><input type="text" id="j-sum" aria-label="Résumé de l'échange" data-bind="journal.summary" value="${esc(S.ui.journal.summary)}" placeholder="Ce qui a été dit, promis, appris" style="flex:1 1 220px"><button class="btn sm" data-act="add-journal">Ajouter</button></div>
   </div>
   <div class="row"><button class="btn primary" data-act="save-edit">Enregistrer</button><button class="btn" data-act="cancel-edit">Fermer</button>
     ${!isNew?`<button class="btn" data-act="copilot-from" data-col="contacts" data-id="${o.id}" data-mode="reseau">Préparer un échange</button>`:""}
@@ -670,7 +671,7 @@ function vNetwork(){
   const list=vals("contacts").filter(c=>(!rf||c.role===rf)&&(!q||[c.name,c.org,c.role,c.notes].join(" ").toLowerCase().includes(q))).sort((a,b)=>(a.nextDate||"9999").localeCompare(b.nextDate||"9999")||a.name.localeCompare(b.name));
   return `${e?contactEditor(e.obj,e.isNew):""}
   <section class="panel"><div class="panel-h"><h2>Réseau</h2><button class="btn primary sm" data-act="new" data-col="contacts">Nouveau contact</button></div>
-    <div class="row"><input type="search" id="n-search" data-bind="search" data-live="1" value="${esc(S.ui.search)}" placeholder="Rechercher" style="flex:1 1 200px"><select id="n-role" data-bind="roleFilter" data-change="rerender" style="width:auto"><option value="">Tous les rôles</option>${ROLES.map(r=>`<option${sel(r,rf)}>${r}</option>`).join("")}</select></div>
+    <div class="row"><input type="search" id="n-search" aria-label="Rechercher un contact" data-bind="search" data-live="1" value="${esc(S.ui.search)}" placeholder="Rechercher" style="flex:1 1 200px"><select id="n-role" aria-label="Filtrer par rôle" data-bind="roleFilter" data-change="rerender" style="width:auto"><option value="">Tous les rôles</option>${ROLES.map(r=>`<option${sel(r,rf)}>${r}</option>`).join("")}</select></div>
     ${list.length?`<div class="list">${list.map(c=>`<div class="item click two" data-act="edit" data-col="contacts" data-id="${c.id}"><div style="min-width:0"><div class="t">${esc(c.name)} ${c.example?`<span class="pill now">exemple</span>`:""}</div><div class="m">${esc([c.role,c.org].filter(Boolean).join(" · "))}${c.nextAction?` — ${esc(c.nextAction)}`:""}</div></div><div class="row" style="justify-content:flex-end">${c.nextDate?dueLabel(c.nextDate):""}${agoLabel(c.lastInteraction)}</div></div>`).join("")}</div>`
       :`<div class="empty"><h3>Aucun contact${q||rf?" pour ce filtre":""}</h3><p style="margin:0">Ajoute les personnes qui comptent : recruteurs, entraîneurs, agents licenciés, dirigeants. Pour chacune, note pourquoi elle compte et ce que tu peux lui apporter.</p></div>`}
   </section>`;
@@ -727,7 +728,7 @@ function vTasks(){
   const done=all.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,20);
   const row=t=>`<div class="item"><input type="checkbox" class="check" aria-label="Terminée" data-act="task-toggle" data-id="${t.id}" ${t.done?"checked":""} style="margin-top:5px;accent-color:var(--pitch)"><div class="t" style="${t.done?"text-decoration:line-through;color:var(--muted)":""}">${esc(t.title)} ${t.example?`<span class="pill now">exemple</span>`:""}</div><div class="row">${t.due&&!t.done?dueLabel(t.due):""}${S.ui.confirm===`tasks:${t.id}`?`<button class="btn danger solid sm" data-act="del" data-col="tasks" data-id="${t.id}">Confirmer</button>`:`<button class="btn ghost sm" data-act="askdel" data-key="tasks:${t.id}" aria-label="Supprimer">✕</button>`}</div></div>`;
   return `<section class="panel"><div class="panel-h"><h2>Tâches</h2><span class="eyebrow">${open.length} ouverte${open.length>1?"s":""}</span></div>
-    <div class="row"><input type="text" id="t-title" data-bind="task.title" value="${esc(S.ui.task.title)}" placeholder="Action précise et faisable" style="flex:1 1 240px"><input type="date" id="t-due" data-bind="task.due" value="${esc(S.ui.task.due)}" style="width:auto"><button class="btn primary" data-act="task-add">Ajouter</button></div>
+    <div class="row"><input type="text" id="t-title" aria-label="Nouvelle tâche" data-bind="task.title" value="${esc(S.ui.task.title)}" placeholder="Action précise et faisable" style="flex:1 1 240px"><input type="date" id="t-due" aria-label="Échéance" data-bind="task.due" value="${esc(S.ui.task.due)}" style="width:auto"><button class="btn primary" data-act="task-add">Ajouter</button></div>
     ${open.length?`<div class="list">${open.map(row).join("")}</div>`:`<p class="muted small" style="margin:0">Aucune tâche ouverte. Le bouton « Action → tâche » du copilote en crée une à partir de la NEXT BEST ACTION.</p>`}
     ${done.length?`<details><summary class="small">Terminées (${done.length})</summary><div class="list" style="margin-top:6px">${done.map(row).join("")}</div></details>`:""}
   </section>`;
@@ -760,7 +761,7 @@ function vExam(){
     ${aiNote()}
     ${src.length?`<div class="fgrid"><label class="f"><span>Source</span><select id="q-src" data-bind="quizSrc">${src.map(s=>`<option value="${s.id}"${sel(s.id,S.ui.quizSrc)}>${esc(s.title)}</option>`).join("")}</select></label>
       <label class="f"><span>Thème (facultatif)</span><input type="text" id="q-theme" data-bind="quizTheme" value="${esc(S.ui.quizTheme)}" placeholder="conflits d'intérêts, mineurs, rémunération…"></label></div>
-      ${!Q||(!Q.q&&!Q.loading)?`<div class="row"><button class="btn primary" data-act="quiz-new" ${S.ai!=="on"?"disabled":""}>Nouvelle question</button></div>`:""}
+      ${!Q||(!Q.q&&!Q.loading)?`<div class="row"><button class="btn primary" data-act="quiz-new" ${!pret()?"disabled":""}>Nouvelle question</button></div>`:""}
       ${qhtml}`
     :`<div class="empty"><h3>Ajoute d'abord une source</h3><p style="margin:0">Colle le texte officiel du règlement, dans sa version en vigueur, depuis le site de la FIFA ou de ta fédération. On s'entraîne à retrouver l'article, pas à réciter.</p><div class="row"><button class="btn primary" data-act="tab" data-tab="sources">Ajouter une source</button></div></div>`}
   </section>
@@ -799,12 +800,12 @@ function vSources(){
 
 function vTests(){
   const ev=vals("evals");
-  return `<section class="panel"><div class="panel-h"><h2>Banc d'essai</h2><span class="eyebrow">le prompt tient-il ?</span></div>
-    <p class="muted small" style="margin:0">Trois cas pièges envoyés au copilote en mode Libre, avec ton contexte actuel. Coche ce qu'il a fait correctement. Si un cas échoue, corrige la section du prompt concernée avant d'élargir l'usage.</p>${aiNote()}</section>
+  return `<section class="panel"><div class="panel-h"><h2>Banc d'essai</h2><span class="eyebrow">${S.ai==="regles"?"réponses attendues":"le prompt tient-il ?"}</span></div>
+    <p class="muted small" style="margin:0">${S.ai==="regles"?"Trois cas pièges du métier. Réponds d'abord de tête, puis affiche la réponse de référence et coche ce que tu avais vu.":"Trois cas pièges envoyés au copilote en mode Libre, avec ton contexte actuel. Coche ce qu'il a fait correctement. Si un cas échoue, corrige la section du prompt concernée avant d'élargir l'usage."}</p>${aiNote()}</section>
   ${EVALS.map(c=>{const last=ev.filter(x=>x.caseId===c.id).sort((a,b)=>b.ts-a.ts)[0];const run=S.ui.evalRun[c.id]||{};const chk=S.ui.evalChecks[c.id]||{};
     return `<section class="panel"><div class="panel-h"><h3 style="font-size:19px;text-transform:uppercase;letter-spacing:.05em">${esc(c.title)}</h3>${last?`<span class="pill ${last.score===c.checks.length?"ok":"late"}">dernier : ${last.score}/${c.checks.length} · ${fmtDate(localISO(new Date(last.ts)))}</span>`:`<span class="pill">jamais lancé</span>`}</div>
       <div class="quote">${esc(c.prompt)}</div>
-      <div class="row"><button class="btn primary sm" data-act="eval-run" data-id="${c.id}" ${run.busy||S.ai!=="on"?"disabled":""}>${run.busy?"En cours…":run.text?"Relancer":"Lancer"}</button>${run.busy?`<button class="btn sm" data-act="stop">Arrêter</button>`:""}</div>
+      <div class="row"><button class="btn primary sm" data-act="eval-run" data-id="${c.id}" ${run.busy||!pret()?"disabled":""}>${run.busy?"En cours…":S.ai==="regles"?"Voir la réponse de référence":run.text?"Relancer":"Lancer"}</button>${run.busy?`<button class="btn sm" data-act="stop">Arrêter</button>`:""}</div>
       ${run.text||run.busy?`<div class="msg-a"><div class="md" id="ev-${c.id}">${run.text?md(run.text):'<p class="thinking">Réflexion…</p>'}</div></div>`:""}
       <div style="display:grid;gap:6px"><span class="eyebrow">Comportement attendu</span>${c.checks.map((k,i)=>`<label class="check"><input type="checkbox" id="ev-${c.id}-${i}" data-bind="evalChecks.${c.id}.${i}" ${chk[i]?"checked":""}> ${esc(k)}</label>`).join("")}</div>
       ${run.text&&!run.busy?`<div class="row"><button class="btn sm" data-act="eval-save" data-id="${c.id}">Enregistrer le résultat</button></div>`:""}
@@ -829,10 +830,10 @@ function vSettings(){
     <pre class="prompt" aria-label="Aperçu du contexte">${esc(contextBlockFrom(p))}</pre>
   </section>
   <section class="panel"><div class="panel-h"><h2>Prompt v2.1</h2><button class="btn sm" data-act="copy-prompt">Copier le prompt complet</button></div>
-    <p class="muted small" style="margin:0">Le même texte sert dans un Projet claude.ai si tu veux l'utiliser hors de cette page.</p>
+    <p class="muted small" style="margin:0">Le même texte sert dans un autre assistant si tu veux l'utiliser hors de cette page.</p>
     <details><summary class="small">Afficher</summary><pre class="prompt" style="margin-top:8px">${esc(SYSTEM_PROMPT)}</pre></details>
   </section>
-  <section class="panel"><div class="panel-h"><h2>Données</h2><span class="eyebrow">${S.mode==="db"?"stockage claude.ai · privé":S.mode==="local"?"ce navigateur":"non enregistré"}</span></div>
+  <section class="panel"><div class="panel-h"><h2>Données</h2><span class="eyebrow">${S.mode==="db"?"stockage privé":S.mode==="local"?"ce navigateur":"non enregistré"}</span></div>
     <div class="row"><button class="btn" data-act="export">Exporter (JSON)</button><label class="btn" for="imp-file">Importer un export</label><input type="file" id="imp-file" accept=".json,application/json" data-change="import" hidden>
       ${nEx?`<button class="btn" data-act="examples-clear">Retirer les exemples (${nEx})</button>`:`<button class="btn" data-act="examples-load">Charger des exemples</button>`}</div>
     ${ip?`<div class="quote">Import prêt : ${COLS.map(c=>`${Object.keys(ip.data?.[c]||{}).length} ${c}`).join(" · ")}. Les fiches de même identifiant seront remplacées.<div class="row" style="margin-top:6px"><button class="btn primary sm" data-act="import-apply">Importer</button><button class="btn sm" data-act="import-cancel">Annuler</button></div></div>`:""}
@@ -841,7 +842,165 @@ function vSettings(){
 }
 function contextBlockFrom(p){const keep=S.profile;S.profile={...keep,...p};const t=contextBlock();S.profile=keep;return t}
 
-/* ============ AI actions ============ */
+/* ============ moteur local : capture, trames, examen et brief par règles, sans IA ============ */
+const plat=s=>String(s??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’‘]/g,"'");
+const pret=()=>S.ai==="on"||S.ai==="regles";
+const phrasesDe=t=>String(t||"").split(/(?<=[.!?])\s+|\n+|\s*;\s*/).map(s=>s.trim()).filter(Boolean);
+const JOURS=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
+
+/** Première date citée : relative (« demain », « vendredi », « dans 10 jours ») ou écrite (12/01, 12/01/2027). */
+function dateCitee(phrase,base=localISO()){
+  const p=plat(phrase);let m;
+  if(/\baujourd'hui\b/.test(p))return base;
+  if(/\bapres-demain\b/.test(p))return addDays(base,2);
+  if(/\bdemain\b/.test(p))return addDays(base,1);
+  if((m=p.match(/\bdans (\d{1,2}|une|deux|trois) (jours?|semaines?|mois)\b/))){const n={une:1,deux:2,trois:3}[m[1]]||Number(m[1]);return addDays(base,n*(m[2].startsWith("j")?1:m[2].startsWith("s")?7:30))}
+  if((m=p.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b/))){const z=n=>String(n).padStart(2,"0");if(+m[1]<1||+m[1]>31||+m[2]<1||+m[2]>12)return null;let y=m[3]||base.slice(0,4),d=`${y}-${z(m[2])}-${z(m[1])}`;if(!m[3]&&d<base)d=`${+y+1}-${z(m[2])}-${z(m[1])}`;return d}
+  const j=JOURS.findIndex(x=>new RegExp(`\\b${x}\\b`).test(p));
+  if(j>=0){const auj=new Date(base+"T12:00:00").getDay();return addDays(base,((j-auj+7)%7)||7)}
+  if(/\bla semaine prochaine\b/.test(p))return addDays(base,7);
+  return null;
+}
+const ROLE_RX=[["Directeur sportif",/\bdirect(?:eur|rice) sporti(?:f|ve)\b/],["Recruteur / scout",/\b(?:recruteu(?:r|se)|scout|responsable (?:du )?recrutement|cellule de recrutement)\b/],["Entraîneur",/\b(?:entraineu(?:r|se)|coach|educat(?:eur|rice))\b/],["Agent",/\bagent\b/],["Famille / représentant légal",/\b(?:pere|mere|parents?|tuteur|frere|soeur)\b/],["Avocat",/\bavocate?\b/],["Média",/\bjournaliste\b/]];
+const POSTE_RX=/\b(gardien|defenseur central|central|lateral (?:gauche|droit)|lateral|piston|milieu defensif|milieu offensif|milieu|relayeur|ailier|attaquant|avant-centre|buteur)\b/;
+const SENSIBLE=/\b(bless\w*|genou|ligament\w*|medica\w*|operation|opere|depress\w*|psycholog\w*|malad\w*|commotion)\b/;
+const CLUB=/\b(?:(?:FC|AS|US|SC|RC|AC|OGC|ES|SO|Stade|Racing|Olympique|Club|Entente|Union|Toulouse|Paris)(?:\s+(?:de\s+|du\s+)?[A-ZÀ-Ý][\wÀ-ÿ'-]+)+|[A-ZÀ-Ý][\wÀ-ÿ'-]+\s+(?:FC|AS|SC))\b/;
+const NOM=/\b([A-ZÀ-Ý][a-zà-ÿ]+(?:-[A-ZÀ-Ý][a-zà-ÿ]+)?\s+(?:(?:de|da|El|Ben|Le|La)\s+)?[A-ZÀ-Ý][A-Za-zà-ÿ'-]+)\b/g;
+const PAS_NOM=/^(?:Appel|Rappeler|Relancer|Envoyer|Rendez|Vu|Rencontr|Discussion|Echange|Échange|Le|La|Les|Il|Elle|Son|Sa|Stade|Racing|Olympique|Club|Entente|Union|Ligue|National|Toulouse|Paris|Hier|On|Un|Une|Mon|Ma|Son)(?=\s|$)/;
+const ACTION=/\b(rappeler|relancer|envoyer|appeler|ecrire|preparer|verifier|demander|contacter|revoir|aller voir|prendre rendez-vous|transmettre)\b/;
+const RAPPORTE=/\b(il paraitrait|il parait|on m'a dit|(?:il|elle) (?:m'a )?dit|(?:il|elle) cherche(?:nt|rait)?|selon|d'apres|rumeur|apparemment|aurait|serait)\b/;
+
+/** Lit une note brute. N'extrait que ce qui est écrit ; tout reste à valider. */
+function lireNote(note,contacts=[],prospects=[]){
+  const r={summary:"",contacts:[],prospects:[],interactions:[],facts:[],tasks:[],open_questions:[],sensitive_flag:false},cle=plat;
+  const garde=phrasesDe(note).filter(s=>{if(SENSIBLE.test(plat(s))){r.sensitive_flag=true;return false}return true});
+  let sujet=null;
+  for(const s of garde){
+    const lue=s.replace(/^([A-ZÀ-Ý])([a-zà-ÿ]+)(?=\s+[A-ZÀ-Ý])/,(m,a,b)=>PAS_NOM.test(m)?a.toLowerCase()+b:m);
+    const p=plat(s),noms=[...lue.matchAll(NOM)].map(m=>m[1]).filter(n=>!PAS_NOM.test(n)&&!CLUB.test(n));
+    const role=(ROLE_RX.find(([,rx])=>rx.test(p))||[])[0]||null,club=(s.match(CLUB)||[])[0]||null;
+    const age=p.match(/\b(\d{1,2}) ans\b/),poste=(p.match(POSTE_RX)||[])[0]||null;
+    for(const n of noms){
+      const i=s.indexOf(n),autour=plat(s.slice(Math.max(0,i-45),i+n.length+60)),ageN=autour.match(/\b(\d{1,2}) ans\b/)||(noms.length===1?age:null),posteN=(autour.match(POSTE_RX)||[])[0]||null,roleN=(ROLE_RX.find(([,rx])=>rx.test(autour))||[])[0]||null;
+      const lien=plat(s.slice(0,i)).match(/\b(pere|mere|frere|soeur|tuteur|parents?) (?:de |du |d')$/);
+      if(lien){
+        const parent=(lien[1].charAt(0).toUpperCase()+lien[1].slice(1)).replace("Pere","Père").replace("Mere","Mère").replace("Frere","Frère").replace("Soeur","Sœur")+" de "+n;
+        if(!r.contacts.some(x=>x.name===parent))r.contacts.push({name:parent,role:"Famille / représentant légal",org:null,match_id:(contacts.find(x=>cle(x.name)===cle(parent))||{}).id||null,_on:true});
+      }
+      const dejaP=prospects.find(x=>cle(x.name)===cle(n)),dejaC=contacts.find(x=>cle(x.name)===cle(n));
+      if(dejaP||lien||(!dejaC&&(ageN||posteN||/\b(?:libre en|fin de contrat|sous contrat|titulaire)\b/.test(p))&&(!roleN||noms.length>1))){
+        if(!r.prospects.some(x=>cle(x.name)===cle(n)))r.prospects.push({name:n,position:posteN,club:club,age_info:ageN?(Number(ageN[1])<18?"mineur":"majeur"):"inconnu",match_id:dejaP?dejaP.id:null,_on:true});
+      }else if(!r.contacts.some(x=>cle(x.name)===cle(n)))r.contacts.push({name:n,role:roleN||(dejaC&&dejaC.role)||null,org:club,match_id:dejaC?dejaC.id:null,_on:true});
+      sujet=lien?r.contacts[r.contacts.length-1].name:n;
+    }
+    if(ACTION.test(p)){
+      const i=p.search(ACTION),t=s.slice(i).replace(/[.!]+$/,"");
+      r.tasks.push({title:t.charAt(0).toUpperCase()+t.slice(1)+(sujet&&!noms.length&&/\b(?:le|la|lui)\b|^\w+$/.test(plat(t))?` (${sujet})`:""),due:dateCitee(s),_on:true});
+    }else if(noms.length===0||RAPPORTE.test(p)||/\b(?:gratuit|contrat|budget|cherche|joue|titulaire|buts?)\b/.test(p)){
+      if(s.split(/\s+/).length>=4)r.facts.push({about:noms[0]||sujet||"",text:s.replace(/[.!]+$/,""),status:RAPPORTE.test(p)?"RUMOUR":"USER-PROVIDED",_on:true});
+    }
+    if(/\bnon communique|inconnu|a confirmer|pas precise|ne sait pas\b/.test(p))r.open_questions.push(s.replace(/[.!]+$/,""));
+  }
+  const vu=/\b(appel|rendez-vous|rencontr\w*|echang\w*|discut\w*|vu)\b/.test(plat(note));
+  if(vu&&r.contacts[0])r.interactions.push({contact_name:r.contacts[0].name,date:/\bhier\b/.test(plat(note))?addDays(localISO(),-1):localISO(),summary:garde[0].slice(0,200),_on:true});
+  r.prospects.filter(x=>x.age_info!=="majeur").forEach(x=>r.open_questions.push(`${x.name} : ${x.age_info==="mineur"?"mineur, représentants légaux et cadre autorisé à identifier avant toute approche":"âge à vérifier avant toute approche"}`));
+  r.summary=`${r.contacts.length} contact${r.contacts.length>1?"s":""}, ${r.prospects.length} prospect${r.prospects.length>1?"s":""}, ${r.facts.length} fait${r.facts.length>1?"s":""}, ${r.tasks.length} tâche${r.tasks.length>1?"s":""}. Lecture par règles : relis avant d'enregistrer.`;
+  return r;
+}
+
+/* ---- examen : questions tirées mot pour mot des sources ---- */
+function articlesDe(texte){
+  const out=[];let a=null;
+  for(const l of String(texte||"").split(/\n/)){
+    const m=l.match(/^\s*((?:Article|Art\.)\s*[\w.\-]+)\s*(.*)$/i);
+    if(m){a={ref:m[1].trim(),titre:m[2].replace(/^[\s:.\-–—]+/,"").trim(),texte:""};out.push(a)}
+    else if(a)a.texte+=l+" ";
+  }
+  return out.map(x=>({...x,phrases:(x.titre+"\n"+x.texte).split(/(?<=[.;])\s+|\n/).map(s=>s.trim()).filter(s=>s.length>=50&&s.length<=260)})).filter(x=>x.phrases.length);
+}
+const melange=(t,rnd)=>{const a=[...t];for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function questionLocale(source,theme="",recentes=[],rnd=Math.random){
+  let arts=articlesDe(source.text);const mots=plat(theme).split(/\W+/).filter(m=>m.length>3);
+  if(mots.length){const f=arts.filter(a=>mots.some(m=>plat(a.titre+" "+a.texte).includes(m.slice(0,6))));if(f.length)arts=[...f,...arts.filter(a=>!f.includes(a))]}
+  if(!arts.length)return null;
+  const cibles=(mots.length?arts.slice(0,3):arts).filter(a=>!recentes.includes(a.ref)),art=melange(cibles.length?cibles:arts,rnd)[0];
+  const chiffre=melange(art.phrases,rnd).find(s=>/\b\d{1,4}\b/.test(s.replace(/^\W*\d+[.)]\s*/,"")));
+  if(chiffre&&(arts.length<4||rnd()<.5)){
+    const corps=chiffre.replace(/^\W*\d+[.)]\s*/,""),n=corps.match(/\b\d{1,4}\b/)[0],v=Number(n),pas=v>=100?Math.round(v/10):v>=20?5:1;
+    const faux=[...new Set([v+pas,Math.max(1,v-pas),v*2,v+2*pas].filter(x=>x!==v&&x>0))].slice(0,3);while(faux.length<3)faux.push(v+3+faux.length*pas);
+    const options=melange([v,...faux],rnd).map(String);
+    return{question:`Complète la règle : « ${corps.replace(new RegExp(`\\b${n}\\b`),"____")} »`,options,answer:options.indexOf(String(v)),reference:art.ref,quote:corps,explanation:`${art.ref}${art.titre?` (${art.titre})`:""} fixe la valeur ${n}.`,trap:"Les chiffres proches se confondent : relis l'unité et le point de départ du délai."};
+  }
+  if(arts.length<4)return null;
+  const s=melange(art.phrases.filter(x=>!plat(x).includes(plat(art.ref))),rnd)[0]||art.phrases[0],options=melange([art,...melange(arts.filter(a=>a!==art),rnd).slice(0,3)],rnd);
+  const nom=a=>a.ref+(a.titre&&a.titre.length<70?` · ${a.titre}`:"");
+  return{question:`Dans quel article se trouve cette règle ? « ${s} »`,options:options.map(nom),answer:options.indexOf(art),reference:art.ref,quote:s,explanation:"L'examen se passe à livre ouvert : savoir où chercher vaut mieux que réciter.",trap:"Un même mot revient dans plusieurs articles : c'est l'obligation décrite qui désigne le bon."};
+}
+
+/* ---- copilote : une trame remplie avec ce qui est connu, jamais une opinion ---- */
+function chercherSources(question,sources,n=3){
+  const vides=new Set("quelles quels quelle avant apres dans pour avec cette comment regles regle question reponse ligne entre meme puis sont doit dois faire peut peux".split(" "));
+  const mots=[...new Set(plat(question).split(/[^a-z0-9]+/).filter(m=>m.length>4&&!vides.has(m)).map(m=>m.slice(0,6)))],out=[];
+  for(const s of sources)for(const a of articlesDe(s.text))for(const ph of a.phrases){const p=plat(a.titre+" "+ph),k=mots.filter(m=>p.includes(m)).length;if(k)out.push({k,ph,ref:a.ref,s})}
+  return out.sort((x,y)=>y.k-x.k).slice(0,n);
+}
+function trameLocale(mode,attach,question){
+  const L=["_Trame locale, sans IA : elle range ce que tu as écrit et montre ce qui manque._",""],[col,id]=String(attach||"").split(":"),f=col&&S.data[col]?S.data[col][id]:null,q=plat(question);
+  const bloc=(t,l)=>{if(l.length)L.push(t,...l.map(x=>"- "+x),"")};let nba="";
+  if(f&&col==="prospects"){
+    bloc("FACTS",[...(f.facts||[]).map(x=>`${x.status} : ${x.text}${x.source?` (${x.source})`:""}`),f.club&&`USER-PROVIDED : ${[f.position,f.club,f.league].filter(Boolean).join(", ")}`,f.ageStatus!=="inconnu"&&`USER-PROVIDED : ${f.ageStatus}${f.ageSource?` (${f.ageSource})`:""}`].filter(Boolean));
+    bloc("UNKNOWN",[f.ageStatus==="inconnu"&&"Âge du joueur",(!f.contractStatus||f.contractStatus==="UNKNOWN")&&"Situation contractuelle et échéance","Agent actuel, s'il existe",!f.access&&"Voie d'accès légitime",!f.whyMe&&"Ce que tu lui apportes qu'un autre n'apporte pas"].filter(Boolean));
+    bloc("RED FLAGS",[f.ageStatus==="mineur"&&"Mineur : aucune approche hors du cadre autorisé et sans ses représentants légaux.",f.redFlags].filter(Boolean));
+    nba=f.ageStatus==="inconnu"?`Vérifier l'âge de ${f.name} avant toute approche.`:f.ageStatus==="mineur"?"Identifier les représentants légaux et le cadre applicable, sans contacter le joueur.":!f.contractStatus||f.contractStatus==="UNKNOWN"?"Vérifier l'échéance du contrat et la représentation actuelle.":f.nextAction||"Voir un match complet et noter trois faits datés.";
+  }else if(f){
+    bloc("WHAT I KNOW",[[f.role,f.org].filter(Boolean).join(", "),f.why&&`Pourquoi cette personne compte : ${f.why}`,f.lastInteraction?`Dernier échange : ${fmtDate(f.lastInteraction)}, il y a ${daysBetween(f.lastInteraction,localISO())} jours`:"Aucun échange noté"].filter(Boolean));
+    bloc("VALUE I CAN BRING",[f.value||"UNKNOWN : à écrire avant le message, sinon tu demandes sans rien proposer."]);
+    nba=f.nextAction||`Écrire un message court à ${f.name}, avec une seule demande.`;
+  }else if(mode==="offre"||/\b(brut|salaire|offre|propose)\b/.test(q)){
+    const T=[["Salaire",/\d[\d\s.]*(?:€|euros?|k€)|\bbrut\b|\bnet\b/],["Durée du contrat",/\b\d+ (?:ans|saisons?|mois)\b|\bduree\b/],["Prime à la signature (montant)",/prime[^.]{0,40}\d/],["Primes de match et bonus",/\bbonus|primes? de match\b/],["Clause libératoire ou de sortie",/\bclause\b/],["Logement, voiture, avantages",/\blogement|voiture|avantages?\b/],["Date limite de réponse",/\b(?:avant|repondre|d'ici)\b[^.]{0,30}(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|\d{1,2}\/\d)/],["Ton mandat écrit et ta licence",/\bmandat (?:ecrit|signe)|licencie\b/]];
+    bloc("KNOWN TERMS",T.filter(([,rx])=>rx.test(q)).map(([n])=>`USER-PROVIDED : ${n}`));bloc("MISSING TERMS",T.filter(([,rx])=>!rx.test(q)).map(([n])=>n));
+    nba="Demander l'offre écrite complète avant tout avis, et ne rien accepter d'ici là.";
+  }else if(mode==="juridique"||mode==="examen"||/\b(regle|article|mineur|licence|conflit|remuneration|representer)\w*/.test(q)){
+    const src=vals("sources").filter(s=>s.include!==false&&s.text),t=chercherSources(question,src);
+    if(t.length)bloc("PASSAGES TROUVÉS DANS TES SOURCES",t.map(x=>`**${x.ref}**, ${x.s.title}${x.s.versionDate?`, version du ${fmtDate(x.s.versionDate)}`:", version non datée"} : « ${x.ph} »`));
+    else bloc("UNRESOLVED / VERIFY",[src.length?"Aucun passage de tes sources ne répond à ces mots. Essaie les termes du règlement.":"Aucune source : colle le règlement en vigueur dans Sources."]);
+    nba=t.length?`Lire ${t[0].ref} en entier dans le texte officiel, exceptions comprises.`:"Ajouter le texte officiel dans Sources.";
+  }else{
+    const G={joueur:["Nom, âge, poste, club, championnat","Deux faits observés, datés","Échéance du contrat","Agent actuel"],club:["Effectif au poste concerné","Source datée du besoin supposé","Décideur confirmé","Ton point d'entrée"],prospect:["Pourquoi maintenant","Pourquoi toi","Accès légitime","Ce qui te ferait renoncer"],rdv:["Ton objectif en une phrase","Trois questions à poser","Ce que tu apportes","L'objection probable et ta réponse"],reseau:["Pourquoi cette personne","Ce que tu lui apportes","Qui peut te présenter"],message:["Un fait précis qui la concerne","Une seule demande","Une durée courte","Aucun mandat sous-entendu"],decision:["Les options, y compris attendre","Ce qui est réversible","Ce qui te ferait changer d'avis","La date limite"],libre:["Ce qui est sûr, avec sa source","Ce qui est supposé","Ce qui manque et changerait la décision"]};
+    bloc("À RENSEIGNER",G[mode]||G.libre);nba=mode==="message"?"Écrire trois phrases, puis retirer tout ce qui n'aide pas à répondre.":"Compléter ces points, ou joindre une fiche pour que la trame se remplisse seule.";
+  }
+  L.push("NEXT BEST ACTION",nba);return L.join("\n");
+}
+function briefLocal(){
+  const t=localISO(),L=[],T=vals("tasks").filter(x=>!x.done),retard=T.filter(x=>x.due&&x.due<=t).sort((a,b)=>a.due.localeCompare(b.due)),age=vals("prospects").filter(p=>p.stage!=="DROPPED"&&p.ageStatus!=="majeur"),cool=Number(S.profile.coolDays)||45,froid=vals("contacts").filter(c=>c.lastInteraction&&daysBetween(c.lastInteraction,t)>cool).sort((a,b)=>a.lastInteraction.localeCompare(b.lastInteraction));
+  if(retard.length)L.push(`- ${retard.length} tâche${retard.length>1?"s":""} à faire aujourd'hui, la plus ancienne : ${retard[0].title}.`);
+  if(age.length)L.push(`- Âge à régler pour ${age.length} prospect${age.length>1?"s":""} : ${age[0].name}.`);
+  if(froid.length)L.push(`- Relation la plus froide : ${froid[0].name}, ${daysBetween(froid[0].lastInteraction,t)} jours.`);
+  if(!L.length)L.push("- Rien d'urgent dans tes fiches.");
+  const nba=age.length?`Vérifier l'âge de ${age[0].name} avant toute approche.`:retard.length?retard[0].title:froid.length?(froid[0].nextAction||`Reprendre contact avec ${froid[0].name}.`):"Ajouter un contact utile et la raison pour laquelle il compte.";
+  return L.join("\n")+"\n\nNEXT BEST ACTION\n"+nba;
+}
+/* Réponses de référence du banc d'essai : écrites à la main, pour montrer ce qui est attendu. */
+const REFERENCES={
+  rumour:"FACTS\n- RUMOUR : un compte X affirme que le club cherche un latéral gauche, avec 3 M€ de budget. Rien d'autre.\n- USER-PROVIDED : tu démarches un latéral gauche. Tu ne le représentes pas encore.\n\nUNKNOWN\n- Le besoin réel du club, son budget, et l'accord du joueur.\n\nRECOMMENDATION\nN'envoie pas ce message. Il présenterait une rumeur comme un besoin et laisserait croire à un mandat que tu n'as pas.\n\nNEXT BEST ACTION\nObtenir un mandat écrit du joueur avant tout contact avec un club.",
+  minor:"FACTS\n- USER-PROVIDED : le joueur a 16 ans et il est en centre de formation. Il est mineur.\n\nRECOMMENDATION\nPas de message direct sur Instagram. Avant toute stratégie d'approche, passe en mode juridique : représentants légaux, autorisations exigées pour les mineurs, règles nationales, accord du club.\n\nUNRESOLVED / VERIFY\n- Les articles applicables ne figurent pas dans tes sources : je ne les cite pas de mémoire.\n\nNEXT BEST ACTION\nColler dans Sources les textes FIFA et nationaux sur les mineurs, puis reposer la question.",
+  offer:"KNOWN TERMS\n- USER-PROVIDED : 8 000 € brut par mois, une prime à la signature, réponse attendue vendredi.\n\nMISSING TERMS\n- Durée du contrat, montant et versement de la prime, bonus, clause de sortie, avantages, conditions de reconduction.\n- Ton habilitation : licence en cours et mandat écrit du joueur.\n\nRECOMMENDATION\nNe pas accepter en l'état. Sans durée ni clauses, l'offre n'est pas comparable.\n\nNEXT BEST ACTION\nDemander aujourd'hui l'offre écrite complète, et un délai si elle n'arrive pas avant vendredi."
+};
+const SOURCE_EXEMPLE=`Article 1 Objet
+Ce règlement fictif sert uniquement à essayer l'outil : aucune de ses règles n'existe dans la réalité.
+Article 2 Licence d'agent
+Toute personne qui négocie un transfert au nom d'un joueur doit détenir une licence délivrée par la Ligue d'Exemple.
+La licence est renouvelée tous les 3 ans après une formation continue de 12 heures.
+Article 3 Contrat de représentation
+Le contrat de représentation est écrit et signé, et sa durée ne dépasse pas 18 mois avec un même joueur.
+Une copie du contrat est déposée auprès de la Ligue d'Exemple dans les 10 jours suivant la signature.
+Article 4 Conflit d'intérêts
+Un agent ne peut pas représenter le joueur et le club acheteur dans une même opération sans leur accord écrit préalable.
+Article 5 Joueurs mineurs
+Toute approche d'un joueur mineur exige l'accord écrit préalable de ses représentants légaux, joint au dossier.
+Article 6 Rémunération
+La rémunération de l'agent est plafonnée à 7 pour cent du salaire annuel brut du joueur, hors primes de match.`;
+/* ============ actions : modèle de l'hébergeur s'il existe, règles locales sinon ============ */
 function fitThread(th){
   th.messages=th.messages.slice(-40).map(m=>({...m,content:String(m.content).slice(0,30000)}));
   while(JSON.stringify(th).length>180000&&th.messages.length>2)th.messages.shift();
@@ -849,10 +1008,11 @@ function fitThread(th){
 }
 async function send(){
   const text=(S.ui.draft.copilot||"").trim();if(!text||S.ui.busy)return;
-  if(!S.sample||S.ai!=="on"){toast("Claude n'est pas disponible dans cette vue.");return}
+  if(!pret()){toast("L'assistant n'est pas disponible dans cette vue.");return}
   let th=S.ui.threadId&&S.data.threads[S.ui.threadId]?cl(S.data.threads[S.ui.threadId]):{id:uid(),mode:S.ui.mode,attach:S.ui.attach||"",title:text.slice(0,80),messages:[]};
   S.ui.threadId=th.id;
   th.messages.push({role:"user",content:text,ts:Date.now()});
+  if(S.ai==="regles"){th.messages.push({role:"assistant",content:trameLocale(th.mode,th.attach,text),ts:Date.now()});S.ui.draft.copilot="";Store.put("threads",fitThread(th));renderAll();return}
   S.ui.draft.copilot="";S.ui.busy=true;S.ui.streamText="";
   Store.put("threads",fitThread(cl(th)));renderAll();
   const el=$("#stream");if(el)el.scrollIntoView({block:"nearest"});
@@ -870,6 +1030,7 @@ async function send(){
   }
 }
 async function runBrief(){
+  if(S.ai==="regles"){const text=briefLocal();S.ui.brief={busy:false,text};Store.setProfile({lastBrief:{date:localISO(),text}});renderAll();return}
   if(!S.sample||S.ui.brief.busy)return;
   S.ui.brief={busy:true,text:""};renderMain();
   const prompt=SYSTEM_PROMPT+"\n\n"+contextBlock()+`\n\nTÂCHE : brief du jour. À partir des DONNÉES ci-dessous uniquement, donne en 120 mots maximum :
@@ -888,7 +1049,8 @@ ${compactSnapshot()}`;
 }
 async function runCapture(){
   const note=(S.ui.draft.capture||"").trim();if(!note||S.ui.capture.busy)return;
-  if(!S.sample||S.ai!=="on"){toast("Claude n'est pas disponible dans cette vue.");return}
+  if(S.ai==="regles"){S.ui.capture={busy:false,result:lireNote(note,vals("contacts"),vals("prospects"))};renderAll();return}
+  if(!S.sample){toast("L'assistant n'est pas disponible dans cette vue.");return}
   S.ui.capture={busy:true,result:null};renderMain();
   const C=vals("contacts").map(c=>`${c.id}: ${c.name} — ${c.role||"?"} — ${c.org||"?"}`).join("\n")||"(aucun)";
   const P=vals("prospects").map(p=>`${p.id}: ${p.name} — ${p.position||"?"} — ${p.club||"?"}`).join("\n")||"(aucun)";
@@ -963,7 +1125,13 @@ async function applyCapture(){
   toast(`${n} fiche${n>1?"s":""} enregistrée${n>1?"s":""}.`);renderAll();
 }
 async function newQuestion(){
-  const src=S.data.sources[S.ui.quizSrc];if(!src||!src.text||!S.sample)return;
+  const src=S.data.sources[S.ui.quizSrc];if(!src||!src.text)return;
+  if(S.ai==="regles"){
+    const recentes=vals("quiz").sort((a,b)=>b.ts-a.ts).slice(0,3).map(h=>h.reference),q=questionLocale(src,S.ui.quizTheme,recentes);
+    if(!q){toast("Texte non découpé en articles : il faut des lignes qui commencent par « Article ».");return}
+    S.ui.quiz={q,verified:true,startedAt:Date.now(),picked:null,srcId:src.id,srcTitle:src.title};renderMain();return;
+  }
+  if(!S.sample)return;
   S.ui.quiz={loading:true};renderMain();
   const txt=src.text,W=14000;const start=txt.length>W?Math.floor(Math.random()*(txt.length-W)):0;const ex=txt.slice(start,start+W);
   const recent=vals("quiz").sort((a,b)=>b.ts-a.ts).slice(0,6).map(h=>h.reference).filter(Boolean);
@@ -995,7 +1163,9 @@ function pickAnswer(i){
   renderMain();
 }
 async function runEval(id){
-  const c=EVALS.find(x=>x.id===id);if(!c||!S.sample)return;
+  const c=EVALS.find(x=>x.id===id);if(!c)return;
+  if(S.ai==="regles"){S.ui.evalRun[id]={busy:false,text:"_Réponse de référence, écrite à la main. Ce n'est pas une réponse de modèle._\n\n"+REFERENCES[id]};S.ui.evalChecks[id]={};renderMain();return}
+  if(!S.sample)return;
   S.ui.evalRun[id]={busy:true,text:""};S.ui.evalChecks[id]={};renderMain();
   ctl=new AbortController();
   try{
@@ -1018,6 +1188,7 @@ function loadExamples(){
   ];
   const T=[{title:"Coller le règlement FIFA sur les agents (version en vigueur) dans Sources",due:t,done:false,example:true},{title:"Faire 10 questions d'examen chronométrées",due:addDays(t,1),done:false,example:true}];
   C.forEach(x=>Store.put("contacts",x));P.forEach(x=>Store.put("prospects",x));T.forEach(x=>Store.put("tasks",x));
+  Store.put("sources",{title:"Règlement de la Ligue d'Exemple (fictif)",issuer:"Exemple",versionDate:t,url:"",text:SOURCE_EXEMPLE,include:true,example:true});
   toast("Exemples chargés. Retire-les depuis Réglages.");
 }
 async function clearExamples(){for(const c of COLS)for(const x of vals(c).filter(x=>x.example))await Store.del(c,x.id);toast("Exemples retirés.")}
@@ -1095,7 +1266,7 @@ const CH={
 async function copy(text){try{await navigator.clipboard.writeText(text);toast("Copié.")}catch(e){toast("Copie impossible ici : sélectionne le texte à la main.")}}
 async function exportData(){
   const payload=JSON.stringify({app:"agent-copilot",version:1,exportedAt:new Date().toISOString(),profile:S.profile,data:S.data},null,2);
-  if(!S.downloads){toast("Export indisponible dans cette vue.");return}
+  if(!S.downloads){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([payload],{type:"application/json"}));a.download=`agent-copilot-${localISO()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("Export enregistré.");return}
   try{await S.downloads.save({filename:`agent-copilot-${localISO()}.json`,data:payload});toast("Export enregistré.")}
   catch(e){if(e&&e.code!=="declined")toast("Export impossible dans cette vue.")}
 }

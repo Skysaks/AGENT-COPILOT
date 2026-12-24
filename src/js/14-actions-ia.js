@@ -1,4 +1,4 @@
-/* ============ AI actions ============ */
+/* ============ actions : modèle de l'hébergeur s'il existe, règles locales sinon ============ */
 function fitThread(th){
   th.messages=th.messages.slice(-40).map(m=>({...m,content:String(m.content).slice(0,30000)}));
   while(JSON.stringify(th).length>180000&&th.messages.length>2)th.messages.shift();
@@ -6,10 +6,11 @@ function fitThread(th){
 }
 async function send(){
   const text=(S.ui.draft.copilot||"").trim();if(!text||S.ui.busy)return;
-  if(!S.sample||S.ai!=="on"){toast("Claude n'est pas disponible dans cette vue.");return}
+  if(!pret()){toast("L'assistant n'est pas disponible dans cette vue.");return}
   let th=S.ui.threadId&&S.data.threads[S.ui.threadId]?cl(S.data.threads[S.ui.threadId]):{id:uid(),mode:S.ui.mode,attach:S.ui.attach||"",title:text.slice(0,80),messages:[]};
   S.ui.threadId=th.id;
   th.messages.push({role:"user",content:text,ts:Date.now()});
+  if(S.ai==="regles"){th.messages.push({role:"assistant",content:trameLocale(th.mode,th.attach,text),ts:Date.now()});S.ui.draft.copilot="";Store.put("threads",fitThread(th));renderAll();return}
   S.ui.draft.copilot="";S.ui.busy=true;S.ui.streamText="";
   Store.put("threads",fitThread(cl(th)));renderAll();
   const el=$("#stream");if(el)el.scrollIntoView({block:"nearest"});
@@ -27,6 +28,7 @@ async function send(){
   }
 }
 async function runBrief(){
+  if(S.ai==="regles"){const text=briefLocal();S.ui.brief={busy:false,text};Store.setProfile({lastBrief:{date:localISO(),text}});renderAll();return}
   if(!S.sample||S.ui.brief.busy)return;
   S.ui.brief={busy:true,text:""};renderMain();
   const prompt=SYSTEM_PROMPT+"\n\n"+contextBlock()+`\n\nTÂCHE : brief du jour. À partir des DONNÉES ci-dessous uniquement, donne en 120 mots maximum :
@@ -45,7 +47,8 @@ ${compactSnapshot()}`;
 }
 async function runCapture(){
   const note=(S.ui.draft.capture||"").trim();if(!note||S.ui.capture.busy)return;
-  if(!S.sample||S.ai!=="on"){toast("Claude n'est pas disponible dans cette vue.");return}
+  if(S.ai==="regles"){S.ui.capture={busy:false,result:lireNote(note,vals("contacts"),vals("prospects"))};renderAll();return}
+  if(!S.sample){toast("L'assistant n'est pas disponible dans cette vue.");return}
   S.ui.capture={busy:true,result:null};renderMain();
   const C=vals("contacts").map(c=>`${c.id}: ${c.name} — ${c.role||"?"} — ${c.org||"?"}`).join("\n")||"(aucun)";
   const P=vals("prospects").map(p=>`${p.id}: ${p.name} — ${p.position||"?"} — ${p.club||"?"}`).join("\n")||"(aucun)";
@@ -120,7 +123,13 @@ async function applyCapture(){
   toast(`${n} fiche${n>1?"s":""} enregistrée${n>1?"s":""}.`);renderAll();
 }
 async function newQuestion(){
-  const src=S.data.sources[S.ui.quizSrc];if(!src||!src.text||!S.sample)return;
+  const src=S.data.sources[S.ui.quizSrc];if(!src||!src.text)return;
+  if(S.ai==="regles"){
+    const recentes=vals("quiz").sort((a,b)=>b.ts-a.ts).slice(0,3).map(h=>h.reference),q=questionLocale(src,S.ui.quizTheme,recentes);
+    if(!q){toast("Texte non découpé en articles : il faut des lignes qui commencent par « Article ».");return}
+    S.ui.quiz={q,verified:true,startedAt:Date.now(),picked:null,srcId:src.id,srcTitle:src.title};renderMain();return;
+  }
+  if(!S.sample)return;
   S.ui.quiz={loading:true};renderMain();
   const txt=src.text,W=14000;const start=txt.length>W?Math.floor(Math.random()*(txt.length-W)):0;const ex=txt.slice(start,start+W);
   const recent=vals("quiz").sort((a,b)=>b.ts-a.ts).slice(0,6).map(h=>h.reference).filter(Boolean);
@@ -152,7 +161,9 @@ function pickAnswer(i){
   renderMain();
 }
 async function runEval(id){
-  const c=EVALS.find(x=>x.id===id);if(!c||!S.sample)return;
+  const c=EVALS.find(x=>x.id===id);if(!c)return;
+  if(S.ai==="regles"){S.ui.evalRun[id]={busy:false,text:"_Réponse de référence, écrite à la main. Ce n'est pas une réponse de modèle._\n\n"+REFERENCES[id]};S.ui.evalChecks[id]={};renderMain();return}
+  if(!S.sample)return;
   S.ui.evalRun[id]={busy:true,text:""};S.ui.evalChecks[id]={};renderMain();
   ctl=new AbortController();
   try{

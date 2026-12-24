@@ -3,7 +3,7 @@
 :root{
   --paper:#f2f5f0; --surface:#ffffff; --sunk:#e8ede6; --ink:#16201a; --muted:#59665d; --line:#d4dcd3;
   --pitch:#1b5a41; --pitch-ink:#ffffff; --pitch-soft:#e0eee5;
-  --yellow:#a67900; --yellow-soft:#fbf0cf; --red:#b3362a; --red-soft:#f7e0dc;
+  --yellow:#7a5900; --yellow-soft:#fbf0cf; --red:#b3362a; --red-soft:#f7e0dc;
   --blue:#2d5d95; --blue-soft:#e1eaf5; --violet:#654c99; --violet-soft:#ebe5f5;
   --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;

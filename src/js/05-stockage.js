@@ -7,7 +7,7 @@ const Store = {
     if(window.claude&&typeof window.claude.use==="function"){
       try{[db,user,sample,downloads]=await Promise.all(["db","user","sample","downloads"].map(n=>window.claude.use(n).catch(()=>null)))}catch(e){}
     }
-    S.sample=sample; S.ai=sample?"on":"off"; S.downloads=downloads;
+    S.sample=sample; S.ai=sample?"on":"regles"; S.downloads=downloads;
     let id=null; if(user){try{id=await user.id()}catch(e){}}
     if(db&&id){this.db=db;this.base=db.doc("data/users/"+id+"/profile");S.mode="db";this.subscribe()}
     else this.loadLocal();
